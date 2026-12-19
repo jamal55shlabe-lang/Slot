@@ -1,89 +1,365 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>منصة الألعاب والمحفظة</title>
-  <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: #121212; color: #f5f5f5; padding: 16px 16px 84px; }
-    .card { max-width: 520px; margin: 20px auto; background: #1e1e1e; border: 1px solid #333; border-radius: 14px; padding: 20px; }
-    h2, h3 { margin: 0 0 12px; }
-    input, button { width: 100%; padding: 12px; margin: 6px 0; border-radius: 10px; border: 1px solid #444; font-size: 15px; }
-    input { background: #141414; color: #fff; }
-    button { background: #d97706; color: #fff; border: none; font-weight: 700; cursor: pointer; }
-    button.secondary { background: #333; }
-    button.gem { background: #0284c7; }
-    .stakes { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 10px; }
-    .stake-btn { width: auto; flex: 1 1 calc(33.333% - 8px); min-width: 92px; padding: 10px 8px; margin: 0; background: #262626; color: #f5f5f5; border: 1px solid #444; font-size: 13px; }
-    .stake-btn.active { background: #d97706; color: #fff; border-color: #f59e0b; }
-    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #111; }
-    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .box { background: #151515; border: 1px solid #2c2c2c; border-radius: 10px; padding: 12px; margin-top: 12px; }
-    .stat-val { font-size: 20px; font-weight: 800; margin-top: 4px; }
-    .msg { margin-top: 10px; font-size: 14px; color: #fbbf24; min-height: 20px; }
-    .hidden { display: none; }
-    .nav { position: fixed; bottom: 0; left: 0; right: 0; background: #181818; border-top: 1px solid #333; display: flex; justify-content: space-around; padding: 8px 6px; z-index: 20; }
-    .nav button { margin: 0; background: transparent; color: #aaa; padding: 10px 6px; font-size: 14px; border-radius: 8px; }
-    .nav button.active { background: #2a2a2a; color: #fbbf24; }
-  </style>
-</head>
-<body>
-  <div class="card" id="loginCard">
-    <h2>تسجيل الدخول</h2>
-    <p style="color:#aaa;font-size:13px;margin-top:0">أدمن: 100 (مفتوح) | وكيل: 222 (0) | تجريبي: 10001 / 10002 (0)</p>
-    <input id="userIdInput" type="number" placeholder="رقم الحساب (ID)" value="100" />
-    <input id="passInput" type="password" placeholder="كلمة السر (اختياري للأدمن 100)" value="" />
-    <button id="loginBtn" type="button">دخول</button>
-    <div class="msg" id="loginMsg"></div>
-  </div>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Royal Slots VIP - منصة الألعاب الاحترافية</title>
+<link href="https://googleapis.com" rel="stylesheet">
+<style>
+:root {
+--bg-dark: #0b0e14;
+--card-bg: #151a24;
+--gold: #f59e0b;
+--gold-light: #fbbf24;
+--diamond: #38bdf8;
+--admin-color: #f97316;
+--agent-color: #eab308;
+--user-color: #3b82f6;
+--danger: #ef4444;
+--success: #10b981;
+--text-main: #f8fafc;
+--text-muted: #94a3b8;
+}
 
-  <div class="card hidden" id="appCard">
-    <div class="row">
-      <div>
-        <h3 id="userTitle">الحساب</h3>
-        <span class="badge" id="roleBadge">دور</span>
-      </div>
-      <div class="grid2" style="width:auto;gap:8px">
-        <div class="box" style="margin:0;padding:8px 12px">
-          <div style="font-size:11px;color:#fbbf24">كوينز</div>
-          <div id="topCoins" style="font-weight:800">0</div>
-        </div>
-        <div class="box" style="margin:0;padding:8px 12px">
-          <div style="font-size:11px;color:#38bdf8">ألماس</div>
-          <div id="topDiamonds" style="font-weight:800">0</div>
-        </div>
-      </div>
-    </div>
+* {
+box-sizing: border-box;
+margin: 0;
+padding: 0;
+font-family: 'Cairo', sans-serif;
+user-select: none;
+}
 
-    <div id="tabHome">
-      <div class="box">
-        <h3>الألعاب والشحن</h3>
-        <div style="font-size:13px;color:#bbb">فئات اللعب:</div>
-        <div class="stakes" id="stakesBar">
-          <button type="button" class="stake-btn active" data-stake="100">±100</button>
-          <button type="button" class="stake-btn" data-stake="200">±200</button>
-          <button type="button" class="stake-btn" data-stake="500">±500</button>
-          <button type="button" class="stake-btn" data-stake="1000">±1000</button>
-          <button type="button" class="stake-btn" data-stake="10000">±10000</button>
-          <button type="button" class="stake-btn" data-stake="50000">±50000</button>
-          <button type="button" class="stake-btn" data-stake="100000">±100000</button>
-        </div>
-        <button id="spinBtn" type="button">جولة لعب (الفئة المحددة: ±100)</button>
+body {
+background-color: var(--bg-dark);
+color: var(--text-main);
+min-height: 100vh;
+display: flex;
+flex-direction: column;
+background-image: radial-gradient(circle at top, #1e2536 0%, #0b0e14 70%);
+}
 
-        <div class="row" style="margin-top:8px">
-          <input id="targetIdInput" type="number" placeholder="ID المستلم" style="flex:1" />
-          <input id="amountInput" type="number" placeholder="المبلغ" style="flex:1" />
-        </div>
-        <button id="transferBtn" type="button">شحن / تحويل كوينز</button>
-        <div class="msg" id="homeMsg"></div>
-      </div>
+/* شاشة تسجيل الدخول */
+#auth-screen {
+display: flex;
+justify-content: center;
+align-items: center;
+min-height: 100vh;
+padding: 20px;
+}
 
-      <div class="box hidden" id="adminPanel">
-        <h3>لوحة الإدارة / الوكيل</h3>
-        <div id="accountsList" style="font-size:13px;line-height:1.9"></div>
-      </div>
-    </div>
+.auth-box {
+background: var(--card-bg);
+border: 1px solid rgba(245, 158, 11, 0.3);
+border-radius: 20px;
+padding: 35px 25px;
+width: 100%;
+max-width: 420px;
+box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+text-align: center;
+}
 
-    
+.logo-title {
+font-size: 28px;
+font-weight: 900;
+background: linear-gradient(45deg, var(--gold), #fff, var(--gold-light));
+-webkit-background-clip: text;
+-webkit-text-fill-color: transparent;
+margin-bottom: 5px;
+}
+
+.auth-tabs {
+display: flex;
+background: #0b0e14;
+border-radius: 12px;
+padding: 5px;
+margin: 20px 0;
+}
+
+.auth-tab {
+flex: 1;
+padding: 10px;
+border: none;
+background: transparent;
+color: var(--text-muted);
+font-weight: 700;
+border-radius: 8px;
+cursor: pointer;
+transition: 0.3s;
+}
+
+.auth-tab.active {
+background: var(--gold);
+color: #000;
+}
+
+.input-group {
+margin-bottom: 15px;
+text-align: right;
+}
+
+.input-group label {
+display: block;
+font-size: 13px;
+color: var(--text-muted);
+margin-bottom: 5px;
+}
+
+.input-group input, .input-group select {
+width: 100%;
+padding: 12px 15px;
+background: #0b0e14;
+border: 1px solid #2d3748;
+border-radius: 10px;
+color: #fff;
+font-size: 15px;
+outline: none;
+}
+
+.input-group input:focus {
+border-color: var(--gold);
+}
+
+.btn {
+width: 100%;
+padding: 13px;
+border: none;
+border-radius: 12px;
+font-size: 16px;
+font-weight: 700;
+cursor: pointer;
+transition: 0.2s;
+display: flex;
+justify-content: center;
+align-items: center;
+gap: 8px;
+}
+
+.btn-gold {
+background: linear-gradient(135deg, var(--gold), #d97706);
+color: #000;
+box-shadow: 0 4px 15px rgba(245, 158, 11, 0.3);
+}
+
+.btn-gold:active { transform: scale(0.98); }
+
+.quick-demo-box {
+margin-top: 20px;
+padding-top: 15px;
+border-top: 1px solid #2d3748;
+font-size: 12px;
+color: var(--text-muted);
+}
+
+.demo-btns {
+display: flex;
+gap: 8px;
+margin-top: 8px;
+}
+
+.demo-btn {
+flex: 1;
+padding: 6px;
+border-radius: 8px;
+border: 1px solid #334155;
+background: #1e293b;
+color: #fff;
+font-size: 11px;
+cursor: pointer;
+}
+
+/* الواجهة الرئيسية للتطبيق */
+#app-screen {
+display: none;
+flex-direction: column;
+min-height: 100vh;
+padding-bottom: 80px;
+}
+
+/* الشريط العلوي */
+header {
+background: rgba(21, 26, 36, 0.95);
+backdrop-filter: blur(10px);
+padding: 12px 20px;
+border-bottom: 1px solid rgba(255,255,255,0.08);
+display: flex;
+justify-content: space-between;
+align-items: center;
+position: sticky;
+top: 0;
+z-index: 100;
+}
+
+.user-info {
+display: flex;
+align-items: center;
+gap: 10px;
+}
+
+.avatar {
+width: 42px;
+height: 42px;
+border-radius: 50%;
+background: linear-gradient(45deg, var(--gold), #b45309);
+display: flex;
+justify-content: center;
+align-items: center;
+font-weight: 900;
+color: #000;
+font-size: 18px;
+}
+
+.badge {
+padding: 2px 8px;
+border-radius: 6px;
+font-size: 11px;
+font-weight: 700;
+}
+.badge-admin { background: var(--admin-color); color: #fff; }
+.badge-agent { background: var(--agent-color); color: #000; }
+.badge-user { background: var(--user-color); color: #fff; }
+
+.wallets {
+display: flex;
+gap: 10px;
+}
+
+.wallet-pill {
+background: #0b0e14;
+border: 1px solid #2d3748;
+padding: 6px 12px;
+border-radius: 20px;
+display: flex;
+align-items: center;
+gap: 6px;
+font-weight: 700;
+font-size: 14px;
+}
+
+.coins-text { color: var(--gold-light); }
+.diamonds-text { color: var(--diamond); }
+
+/* المحتوى المتغير */
+.container {
+max-width: 900px;
+width: 100%;
+margin: 0 auto;
+padding: 20px;
+flex: 1;
+}
+
+.section-view { display: none; }
+.section-view.active { display: block; animation: fadeIn 0.3s; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+/* بطاقات الألعاب */
+.games-grid {
+display: grid;
+grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+gap: 15px;
+margin-top: 15px;
+}
+
+.game-card {
+background: var(--card-bg);
+border: 1px solid rgba(255,255,255,0.08);
+border-radius: 16px;
+padding: 20px;
+text-align: center;
+cursor: pointer;
+transition: 0.3s;
+position: relative;
+overflow: hidden;
+}
+
+.game-card:hover {
+transform: translateY(-5px);
+border-color: var(--gold);
+box-shadow: 0 10px 25px rgba(245, 158, 11, 0.15);
+}
+
+.game-icon {
+font-size: 50px;
+margin-bottom: 10px;
+}
+
+/* ماكينة السلوت */
+.slot-machine-box {
+background: linear-gradient(180deg, #1e2536 0%, #111622 100%);
+border: 2px solid var(--gold);
+border-radius: 24px;
+padding: 25px;
+text-align: center;
+box-shadow: 0 0 40px rgba(245, 158, 11, 0.2);
+margin-top: 15px;
+}
+
+.reels-container {
+display: flex;
+justify-content: center;
+gap: 12px;
+margin: 25px 0;
+background: #07090d;
+padding: 20px;
+border-radius: 16px;
+border: inset 2px solid #2d3748;
+}
+
+.reel {
+width: 85px;
+height: 100px;
+background: #151a24;
+border: 2px solid #334155;
+border-radius: 12px;
+display: flex;
+justify-content: center;
+align-items: center;
+font-size: 48px;
+box-shadow: inset 0 0 15px rgba(0,0,0,0.8);
+}
+
+.reel.spinning {
+animation: pulseSpin 0.15s infinite;
+border-color: var(--gold);
+}
+
+@keyframes pulseSpin {
+0% { transform: scale(0.95); filter: blur(1px); }
+50% { transform: scale(1.05); filter: blur(0px); }
+100% { transform: scale(0.95); filter: blur(1px); }
+}
+
+.bet-controls {
+display: flex;
+justify-content: center;
+align-items: center;
+gap: 15px;
+margin-bottom: 20px;
+}
+
+.bet-btn {
+background: #1e293b;
+color: #fff;
+border: 1px solid #475569;
+padding: 8px 16px;
+border-radius: 10px;
+cursor: pointer;
+font-weight: 700;
+}
+
+.bet-btn.selected {
+background: var(--gold);
+color: #000;
+border-color: var(--gold);
+}
+
+.spin-btn {
+background: linear-gradient(135deg, #10b981, #059669);
+color: #fff;
+font-size: 22px;
+font-weight: 900;
+padding: 16px 40px;
+border-radius: 50px;
+border: none;
+cursor: pointer;
+
