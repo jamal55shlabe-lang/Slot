@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منصة الألعاب والمحفظة</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #121212; color: #f5f5f5; padding: 16px; }
+    .card { max-width: 520px; margin: 24px auto; background: #1e1e1e; border: 1px solid #333; border-radius: 14px; padding: 20px; }
+    h1, h2, h3 { margin: 0 0 12px; }
+    input, button { width: 100%; padding: 12px; margin: 6px 0; border-radius: 10px; border: 1px solid #444; font-size: 15px; }
+    input { background: #141414; color: #fff; }
+    button { background: #d97706; color: #fff; border: none; font-weight: 700; cursor: pointer; }
+    button.secondary { background: #333; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #111; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .box { background: #151515; border: 1px solid #2c2c2c; border-radius: 10px; padding: 12px; margin-top: 12px; }
+    .msg { margin-top: 10px; font-size: 14px; color: #fbbf24; min-height: 20px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="card" id="loginCard">
+    <h2>تسجيل الدخول</h2>
+    <p style="color:#aaa;font-size:13px;margin-top:0">أدمن: 100 | وكيل: 222 | تجريبي: 10001 أو 10002</p>
+    <input id="userIdInput" type="number" placeholder="رقم الحساب (ID)" value="100" />
+    <input id="passInput" type="password" placeholder="كلمة السر" value="88192100" />
+    <button id="loginBtn" type="button">دخول</button>
+    <div class="msg" id="loginMsg"></div>
+  </div>
+
+  <div class="card hidden" id="appCard">
+    <div class="row">
+      <div>
+        <h3 id="userTitle">الحساب</h3>
+        <span class="badge" id="roleBadge">دور</span>
+      </div>
+      <button id="logoutBtn" class="secondary" type="button" style="width:auto;padding:8px 14px">خروج</button>
+    </div>
+
+    <div class="box">
+      <div>الرصيد الحالي: <strong id="balanceText">0</strong></div>
+      <div id="statusText" style="font-size:12px;color:#aaa;margin-top:4px">جاهز</div>
+    </div>
+
+    <div class="box">
+      <h3>الألعاب والمحفظة</h3>
+      <button id="spinBtn" type="button">تجربة جولة لعب (-10)</button>
+      <div class="row" style="margin-top:8px">
+        <input id="targetIdInput" type="number" placeholder="ID المستلم" style="flex:1" />
+        <input id="amountInput" type="number" placeholder="المبلغ" value="50" style="flex:1" />
+      </div>
+      <button id="transferBtn" type="button">تحويل / شحن رصيد</button>
+      <div class="msg" id="actionMsg"></div>
+    </div>
+
+    <div class="box hidden" id="adminPanel">
+      <h3>لوحة الإدارة / الوكيل</h3>
+      <div id="accountsList" style="font-size:13px;line-height:1.8"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { APP_CONFIG } from './config.js';
+
+    const STORAGE_KEY = 'sham_wallet_accounts_v1';
+    const PASS_DEFAULT = '88192100';
+
+    const defaultAccounts = {
+      100: { id: 100, name: 'الأدمن', role: 'admin', balance: 100000 },
+      222: { id: 222, name: 'الوكيل الرئيسي', role: 'agent', balance: 25000 },
+      10001: { id: 10001, name: 'حساب تجريبي 1', role: 'user', balance: 1000 },
+      10002: { id: 10002, name: 'حساب تجريبي 2', role: 'user', balance: 1000 }
+    };
+
+    function loadAccounts() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultAccounts);
+        return { ...structuredClone(defaultAccounts), ...JSON.parse(raw) };
+      } catch {
+        return structuredClone(defaultAccounts);
+      }
+    }
+
+    function saveAccounts(acc) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(acc));
+    }
+
+    let accounts = loadAccounts();
+    let currentUser = null;
+
+    const loginCard = document.getElementById('loginCard');
+    const appCard = document.getElementById('appCard');
+    const loginMsg = document.getElementById('loginMsg');
+    const actionMsg = document.getElementById('actionMsg');
+
+    function getRoleMeta(id) {
+      const roles = APP_CONFIG?.roles || {};
+      if (Number(id) === roles.admin?.id) return { label: roles.admin.label || 'أدمن', color: roles.admin.color || '#FF8C00' };
+      if (Number(id) === roles.agent?.id) return { label: roles.agent.label || 'وكيل رئيسي', color: roles.agent.color || '#FFD700' };
+      return { label: 'مستخدم', color: roles.defaultColor || '#8B4513' };
+    }
+
+    function renderApp() {
+      if (!currentUser) return;
+      const fresh = accounts[currentUser.id];
+      const meta = getRoleMeta(fresh.id);
+      document.getElementById('userTitle').textContent = `${fresh.name} (#${fresh.id})`;
+      const badge = document.getElementById('roleBadge');
+      badge.textContent = meta.label;
+      badge.style.background = meta.color;
+      document.getElementById('balanceText').textContent = fresh.balance;
+      document.getElementById('statusText').textContent = APP_CONFIG?.supabaseUrl
+        ? `مربوط بـ Supabase (${APP_CONFIG.supabaseUrl}) — وضع محلي نشط`
+        : 'وضع محلي نشط';
+
+      const adminPanel = document.getElementById('adminPanel');
+      if (fresh.role === 'admin' || fresh.role === 'agent') {
+        adminPanel.classList.remove('hidden');
+        document.getElementById('accountsList').innerHTML = Object.values(accounts)
+          .map(a => `<div>#${a.id} — ${a.name}: <strong>${a.balance}</strong></div>`)
+          .join('');
+      } else {
+        adminPanel.classList.add('hidden');
+      }
+    }
+
+    document.getElementById('loginBtn').addEventListener('click', () => {
+      const id = Number(document.getElementById('userIdInput').value);
+      const pass = document.getElementById('passInput').value.trim();
+      if (!accounts[id] || pass !== PASS_DEFAULT) {
+        loginMsg.textContent = 'رقم الحساب أو كلمة السر غير صحيحة.';
+        return;
+      }
+      currentUser = accounts[id];
+      loginMsg.textContent = '';
+      loginCard.classList.add('hidden');
+      appCard.classList.remove('hidden');
+      renderApp();
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      currentUser = null;
+      appCard.classList.add('hidden');
+      loginCard.classList.remove('hidden');
+    });
+
+    document.getElementById('spinBtn').addEventListener('click', () => {
+      const acc = accounts[currentUser.id];
+      if (acc.balance < 10) {
+        actionMsg.textContent = 'الرصيد غير كافٍ.';
+        return;
+      }
+      const win = Math.random() < 0.45 ? 25 : 0;
+      acc.balance = acc.balance - 10 + win;
+      saveAccounts(accounts);
+      actionMsg.textContent = win > 0 ? `ربحت ${win}!` : 'حظاً أوفر في الجولة القادمة.';
+      renderApp();
+    });
+
+    document.getElementById('transferBtn').addEventListener('click', () => {
+      const targetId = Number(document.getElementById('targetIdInput').value);
+      const amount = Number(document.getElementById('amountInput').value);
+      const sender = accounts[currentUser.id];
+
+      if (!amount || amount <= 0) {
+        actionMsg.textContent = 'أدخل مبلغاً صحيحاً.';
+        return;
+      }
+      if (!accounts[targetId]) {
+        accounts[targetId] = { id: targetId, name: `حساب ${targetId}`, role: 'user', balance: 0 };
+      }
+      if (sender.role !== 'admin' && sender.balance < amount) {
+        actionMsg.textContent = 'رصيدك لا يكفي للتحويل.';
+        return;
+      }
+      if (sender.role !== 'admin') sender.balance -= amount;
+      accounts[targetId].balance += amount;
+      saveAccounts(accounts);
+      actionMsg.textContent = `تم تحويل ${amount} إلى #${targetId}.`;
+      renderApp();
+    });
+  </script>
+</body>
+</html>
